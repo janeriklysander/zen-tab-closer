@@ -1,0 +1,6 @@
+saveExact: true
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  - "@janeriklysander/*"
+allowBuilds:
+  lefthook: true

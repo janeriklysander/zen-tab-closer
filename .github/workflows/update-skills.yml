@@ -1,0 +1,30 @@
+name: Update skills
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+      - run: pnpm exec skills update --project --yes
+      # GitHub runs no checks on this pull request until someone approves them.
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          add-paths: |
+            skills-lock.json
+            .agents/skills/**
+          branch: automation/update-skills
+          commit-message: Update agent skills
+          title: Update agent skills
+          body: Updates the installed skills and `skills-lock.json` from the repositories they come from. Approve this pull request's workflow runs to start its checks.

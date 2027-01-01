@@ -1,0 +1,4 @@
+pnpm-lock.yaml
+# Installed skills are copied from upstream and never edited.
+.agents/
+skills-lock.json
