@@ -1,0 +1,1 @@
+{ "entry": ["src/background.ts", "src/options.ts", "zen/zen.e2e.js"] }

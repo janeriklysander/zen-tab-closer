@@ -103,10 +103,7 @@ before(async () => {
     .setFirefoxOptions(options)
     .setFirefoxService(new ServiceBuilder(GECKODRIVER))
     .build();
-  await driver.installAddon(
-    resolve("artifacts/zen_tab_closer-1.0.0.zip"),
-    true,
-  );
+  await driver.installAddon(resolve("artifacts/zen-tab-closer.zip"), true);
   await wait(settled);
 });
 

@@ -8,7 +8,7 @@
   },
   "prettier": "@janeriklysander/prettier-config",
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp static/* dist/ && web-ext lint --source-dir dist --warnings-as-errors && web-ext build --source-dir dist --artifacts-dir artifacts --overwrite-dest",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp static/* dist/ && web-ext lint --source-dir dist --warnings-as-errors && web-ext build --source-dir dist --artifacts-dir artifacts --overwrite-dest --filename zen-tab-closer.zip",
     "check": "prettier --check . && eslint --max-warnings 0 . && tsc && knip && vitest run && pnpm build",
     "test:zen": "pnpm build && node --test zen/zen.e2e.js",
     "prepare": "lefthook install"
