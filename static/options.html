@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Zen Tab Closer</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font: 15px/1.5 system-ui;
+      }
+      input {
+        width: 5em;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <label>
+      Close tabs after
+      <input id="idle-hours" type="number" min="1" step="any" required />
+      hours without use
+    </label>
+    <p>Pinned tabs, Essentials and tabs playing sound stay open.</p>
+    <p>
+      While more than one window is open, no tabs close, and the wait starts
+      over.
+    </p>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

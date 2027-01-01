@@ -1,1 +1,7 @@
-{ "extends": "@janeriklysander/tsconfig/node.json" }
+{
+  "extends": "@janeriklysander/tsconfig/node.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": ["node", "firefox-webext-browser"]
+  }
+}

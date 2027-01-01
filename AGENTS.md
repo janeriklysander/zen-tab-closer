@@ -4,7 +4,7 @@ This repository is on the [golden path](https://github.com/janeriklysander/home/
 
 ## Done
 
-Work is done when `pnpm check` passes. CI runs exactly that as the `checks` job.
+Work is done when `pnpm check` passes. CI runs exactly that as the `checks` job. After changing what closes, run `pnpm test:zen` too, as the [README](README.md#test-in-zen) says.
 
 ## Rules
 
