@@ -45,4 +45,7 @@ jobs:
       - if: steps.version.outputs.unreleased
         env:
           TAG: ${{ steps.version.outputs.tag }}
-        run: gh release create "$TAG" signed/*.xpi --target "$GITHUB_SHA" --generate-notes
+        run: |
+          mv signed/*.xpi signed/zen-tab-closer.xpi
+          jq --arg releases "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases" --from-file updates.jq static/manifest.json > signed/updates.json
+          gh release create "$TAG" signed/zen-tab-closer.xpi signed/updates.json --target "$GITHUB_SHA" --generate-notes

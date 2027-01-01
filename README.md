@@ -26,9 +26,11 @@ The extension is then in `dist/`, and zipped in `artifacts/zen-tab-closer.zip`. 
 
 ## Release
 
-Raise `version` in `static/manifest.json` in a pull request. When it merges, the `Release` workflow sends the extension and [its source](https://extensionworkshop.com/documentation/publish/source-code-submission/) to Mozilla for signing, then attaches the signed `.xpi` to a [GitHub release](https://github.com/janeriklysander/zen-tab-closer/releases). Install that file from `about:addons`.
+Raise `version` in `static/manifest.json` in a pull request. When it merges, the `Release` workflow sends the extension and [its source](https://extensionworkshop.com/documentation/publish/source-code-submission/) to Mozilla for signing, then attaches the signed `.xpi` to a [GitHub release](https://github.com/janeriklysander/zen-tab-closer/releases), with an [update file](https://extensionworkshop.com/documentation/manage/updating-your-extension/) that points to it.
 
-The workflow waits 30 minutes for Mozilla. If it runs out of time, the version is still at Mozilla, so don't run it again: download the file from [My Add-ons](https://addons.mozilla.org/developers/addons) once it is approved.
+Zen reads the update file of the latest release once a day and installs the new version by itself. To update at once, choose **Check for Updates** in the gear menu of `about:addons`. Versions before 1.2.0 don't look for it, so install over them by hand. This works only while the repository is public and keeps its name.
+
+The workflow waits 30 minutes for Mozilla. If it runs out of time, the version is still at Mozilla, so don't run it again: download the file from [My Add-ons](https://addons.mozilla.org/developers/addons) once it is approved, and make the release by hand with the same two files.
 
 It signs in with the repository secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`, from Mozilla's [API key page](https://addons.mozilla.org/developers/addon/api/key/).
 
