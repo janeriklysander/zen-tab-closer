@@ -23,9 +23,11 @@ The extension is then in `dist/`, and zipped in `artifacts/zen-tab-closer.zip`. 
 
 ## Release
 
-1. Raise `version` in `static/manifest.json` and run `pnpm build`.
-2. Run `git archive --output artifacts/source.zip HEAD`. Mozilla [asks for the source](https://extensionworkshop.com/documentation/publish/source-code-submission/), because the build generates the JavaScript.
-3. Upload both on [addons.mozilla.org](https://addons.mozilla.org/developers/).
+Raise `version` in `static/manifest.json` in a pull request. When it merges, the `Release` workflow sends the extension and [its source](https://extensionworkshop.com/documentation/publish/source-code-submission/) to Mozilla for signing, then attaches the signed `.xpi` to a [GitHub release](https://github.com/janeriklysander/zen-tab-closer/releases). Install that file from `about:addons`.
+
+The workflow waits 30 minutes for Mozilla. If it runs out of time, the version is still at Mozilla, so don't run it again: download the file from [My Add-ons](https://addons.mozilla.org/developers/addons) once it is approved.
+
+It signs in with the repository secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`, from Mozilla's [API key page](https://addons.mozilla.org/developers/addon/api/key/).
 
 To try it without installing, open `about:debugging#/runtime/this-firefox` in Zen, choose **Load Temporary Add-on** and pick `dist/manifest.json`.
 

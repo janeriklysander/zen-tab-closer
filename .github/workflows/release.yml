@@ -1,0 +1,48 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [static/manifest.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: version
+        run: |
+          tag="v$(jq --raw-output .version static/manifest.json)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is already released."
+          else
+            echo "unreleased=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.version.outputs.unreleased
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+      - if: steps.version.outputs.unreleased
+        run: pnpm check
+      - if: steps.version.outputs.unreleased
+        name: Sign at Mozilla
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          git archive --output artifacts/source.zip HEAD
+          pnpm exec web-ext sign --channel unlisted --source-dir dist --artifacts-dir signed --upload-source-code artifacts/source.zip --approval-timeout 1800000
+      - if: steps.version.outputs.unreleased
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release create "$TAG" signed/*.xpi --target "$GITHUB_SHA" --generate-notes
