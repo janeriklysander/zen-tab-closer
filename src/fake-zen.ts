@@ -15,6 +15,25 @@ interface FakeTab {
 
 type Trait = "pinned" | "playing sound";
 
+function fakeStorage(): object {
+  const stored = new Map<string, unknown>();
+  return {
+    get: (keys: string | string[]) =>
+      Promise.resolve(
+        Object.fromEntries(
+          [keys]
+            .flat()
+            .filter((key) => stored.has(key))
+            .map((key) => [key, stored.get(key)]),
+        ),
+      ),
+    set: (values: object) => {
+      for (const [key, value] of Object.entries(values)) stored.set(key, value);
+      return Promise.resolve();
+    },
+  };
+}
+
 /**
  * Stands in for Zen's extension API. What it returns follows what
  * `zen/zen.e2e.js` sees in the real browser.
@@ -24,7 +43,6 @@ export class FakeZen {
   private nextId = 1;
   private windows = 1;
   private tabs: FakeTab[] = [];
-  private readonly stored = new Map<string, unknown>();
 
   constructor() {
     vi.stubGlobal("browser", {
@@ -39,20 +57,7 @@ export class FakeZen {
         getAll: () =>
           Promise.resolve(Array.from({ length: this.windows }, () => ({}))),
       },
-      storage: {
-        local: {
-          get: (key: string) =>
-            Promise.resolve(
-              this.stored.has(key) ? { [key]: this.stored.get(key) } : {},
-            ),
-          set: (values: object) => {
-            for (const [key, value] of Object.entries(values)) {
-              this.stored.set(key, value);
-            }
-            return Promise.resolve();
-          },
-        },
-      },
+      storage: { local: fakeStorage(), session: fakeStorage() },
     });
   }
 
@@ -77,6 +82,14 @@ export class FakeZen {
     });
   }
 
+  unpin(title: string): void {
+    this.find(title).pinned = false;
+  }
+
+  stopSound(title: string): void {
+    this.find(title).audible = false;
+  }
+
   split(left: string, right: string): void {
     for (const tab of this.tabs) {
       if ([left, right].includes(tab.title)) tab.groupId = 7;
@@ -93,6 +106,12 @@ export class FakeZen {
 
   closeSecondWindow(): void {
     this.windows = 1;
+  }
+
+  private find(title: string): FakeTab {
+    const tab = this.tabs.find((tab) => tab.title === title);
+    if (tab === undefined) throw new Error(`There is no tab "${title}".`);
+    return tab;
   }
 
   get openTabs(): string[] {

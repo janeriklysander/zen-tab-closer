@@ -16,14 +16,21 @@
   </head>
   <body>
     <label>
-      Close tabs after
-      <input id="idle-hours" type="number" min="1" step="any" required />
-      hours without use
+      Inactivity limit
+      <input id="inactive-hours" type="number" min="1" step="any" required />
+      hours
     </label>
-    <p>Pinned tabs, Essentials and tabs playing sound stay open.</p>
     <p>
-      While more than one window is open, no tabs close, and the wait starts
-      over.
+      A tab closes once its inactive time reaches this limit. Inactive time is
+      how long it has been since the tab was last on screen.
+    </p>
+    <p>
+      Protected tabs stay open and gather no inactive time: pinned tabs,
+      Essentials, tabs playing sound and the tabs on screen.
+    </p>
+    <p>
+      Every tab's inactive time resets to zero when you install the extension,
+      and for as long as more than one window is open.
     </p>
     <script type="module" src="options.js"></script>
   </body>
