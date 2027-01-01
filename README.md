@@ -12,7 +12,20 @@ It asks for no access to the pages you visit and sends nothing anywhere.
 
 ## Build
 
-`pnpm build` writes the zip to `artifacts/`, ready for [addons.mozilla.org](https://addons.mozilla.org/developers/addon/submit/). Raise `version` in `static/manifest.json` before each release.
+With [Node](https://nodejs.org) 26 and [pnpm](https://pnpm.io) 12 on macOS or Linux:
+
+```sh
+pnpm install --ignore-scripts
+pnpm build
+```
+
+The extension is then in `dist/`, and zipped in `artifacts/zen-tab-closer.zip`. The build only strips the TypeScript types and copies `static/`.
+
+## Release
+
+1. Raise `version` in `static/manifest.json` and run `pnpm build`.
+2. Run `git archive --output artifacts/source.zip HEAD`. Mozilla [asks for the source](https://extensionworkshop.com/documentation/publish/source-code-submission/), because the build generates the JavaScript.
+3. Upload both on [addons.mozilla.org](https://addons.mozilla.org/developers/).
 
 To try it without installing, open `about:debugging#/runtime/this-firefox` in Zen, choose **Load Temporary Add-on** and pick `dist/manifest.json`.
 
