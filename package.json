@@ -8,7 +8,9 @@
   },
   "prettier": "@janeriklysander/prettier-config",
   "scripts": {
-    "check": "prettier --check . && eslint --max-warnings 0 . && tsc && knip && vitest run",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp static/* dist/ && web-ext lint --source-dir dist --warnings-as-errors && web-ext build --source-dir dist --artifacts-dir artifacts --overwrite-dest",
+    "check": "prettier --check . && eslint --max-warnings 0 . && tsc && knip && vitest run && pnpm build",
+    "test:zen": "pnpm build && node --test zen/zen.e2e.js",
     "prepare": "lefthook install"
   },
   "devDependencies": {
@@ -16,13 +18,17 @@
     "@janeriklysander/prettier-config": "0.1.0",
     "@janeriklysander/tsconfig": "0.3.0",
     "@janeriklysander/vitest-config": "0.1.0",
+    "@types/firefox-webext-browser": "143.0.1",
     "@types/node": "26.6.12",
+    "@types/selenium-webdriver": "4.35.7",
     "eslint": "10.17.0",
     "knip": "6.57.0",
     "lefthook": "2.3.3",
     "prettier": "3.10.3",
+    "selenium-webdriver": "4.55.0",
     "skills": "1.12.2",
     "typescript": "6.0.3",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "web-ext": "10.10.0"
   }
 }
