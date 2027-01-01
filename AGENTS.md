@@ -8,6 +8,7 @@ Work is done when `pnpm check` passes. CI runs exactly that as the `checks` job.
 
 ## Rules
 
+- Use the terms in the [glossary](GLOSSARY.md) in code, tests, the settings page and the listing. Ask the owner before you add or redefine one.
 - Use the `coding-standards` skill, in `.agents/skills/coding-standards/SKILL.md`, when you write, change or review code or tests. This repository's own standards in @docs/coding-standards.md add to it and win where the two differ. Add new ones there.
 - Write the test first.
 - Every lint disable names its rule and gives a reason. Record a wider deviation from the golden path as an ADR in `docs/adr/`.

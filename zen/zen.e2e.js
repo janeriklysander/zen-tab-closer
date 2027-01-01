@@ -49,7 +49,7 @@ async function switchTo(title) {
   await wait(settled);
 }
 
-async function leaveUnusedFor13Hours(...titles) {
+async function leaveInactiveFor13Hours(...titles) {
   await inZen((titles) => {
     for (const tab of gZenWorkspaces.allStoredTabs) {
       if (titles.includes(tab.label)) {
@@ -57,6 +57,22 @@ async function leaveUnusedFor13Hours(...titles) {
       }
     }
   }, titles);
+}
+
+/** Marks the tab the way Zen does when its sound starts or stops. */
+async function setSound(title, sound) {
+  await inZen(
+    (title, sound) => {
+      const tab = gZenWorkspaces.allStoredTabs.find(
+        (tab) => tab.label === title,
+      );
+      tab.toggleAttribute("soundplaying", sound === "playing");
+      gBrowser._tabAttrModified(tab, ["soundplaying"]);
+    },
+    title,
+    sound,
+  );
+  await wait(settled);
 }
 
 function openTabs() {
@@ -113,7 +129,7 @@ beforeEach(() =>
   inSettings(() => browser.storage.local.set({ countingSince: 0 })),
 );
 
-it("closes an unused tab, and keeps Essentials, pinned and recent ones", async () => {
+it("closes an inactive tab, and keeps Essentials, pinned and recent ones", async () => {
   for (const title of ["Old", "Recent", "Pinned", "Essential", "Current"]) {
     await openTab(title);
   }
@@ -122,7 +138,7 @@ it("closes an unused tab, and keeps Essentials, pinned and recent ones", async (
     gBrowser.pinTab(named("Pinned"));
     gZenPinnedTabManager.addToEssentials(named("Essential"));
   });
-  await leaveUnusedFor13Hours("Old", "Pinned", "Essential");
+  await leaveInactiveFor13Hours("Old", "Pinned", "Essential");
 
   await switchTo("Current");
 
@@ -130,14 +146,14 @@ it("closes an unused tab, and keeps Essentials, pinned and recent ones", async (
   await assertOpen("Recent", "Pinned", "Essential", "Current");
 });
 
-it("closes an unused tab of another Space after switching to it", async () => {
+it("closes an inactive tab of another Space after switching to it", async () => {
   await openTab("Left behind");
   const home = await inZen(() => gZenWorkspaces.activeWorkspace);
   await inZen(() => void gZenWorkspaces.createAndSaveWorkspace("Second"));
   await wait(settled);
   await openTab("In second Space");
   await switchTo("In second Space");
-  await leaveUnusedFor13Hours("Left behind");
+  await leaveInactiveFor13Hours("Left behind");
 
   await inZen((id) => void gZenWorkspaces.changeWorkspaceWithID(id), home);
   await wait(settled);
@@ -146,9 +162,9 @@ it("closes an unused tab of another Space after switching to it", async () => {
   await assertOpen("In second Space");
 });
 
-it("closes an unused tab while nobody touches Zen", async () => {
+it("closes an inactive tab while nobody touches Zen", async () => {
   await openTab("Forgotten");
-  await leaveUnusedFor13Hours("Forgotten");
+  await leaveInactiveFor13Hours("Forgotten");
 
   await assertClosesWithinAMinute("Forgotten");
 });
@@ -163,16 +179,51 @@ it("keeps every part of the split view on screen", async () => {
   });
   await wait(settled);
   await switchTo("Middle");
-  await leaveUnusedFor13Hours("Left");
+  await leaveInactiveFor13Hours("Left");
 
   await switchTo("Right");
 
   await assertOpen("Left", "Middle", "Right");
 });
 
-it("saves the number of hours chosen in the settings", async () => {
+it("keeps a tab whose sound has just stopped in another Space", async () => {
+  await openTab("Radio");
+  const home = await inZen(() => gZenWorkspaces.activeWorkspace);
+  await inZen(() => void gZenWorkspaces.createAndSaveWorkspace("Elsewhere"));
+  await wait(settled);
+  await setSound("Radio", "playing");
+  await leaveInactiveFor13Hours("Radio");
+  await inSettings(() => browser.storage.session.clear());
+
+  await setSound("Radio", "stopped");
+  await inZen((id) => void gZenWorkspaces.changeWorkspaceWithID(id), home);
+  await openTab("After the music");
+  await switchTo("After the music");
+
+  await assertOpen("Radio");
+});
+
+it("keeps a tab that has just been unpinned", async () => {
+  await openTab("Was pinned");
+  await openTab("Next");
+  await inZen(() => {
+    gBrowser.pinTab(gBrowser.tabs.find((tab) => tab.label === "Was pinned"));
+  });
+  await leaveInactiveFor13Hours("Was pinned");
+  await wait(settled);
+
+  await inZen(() => {
+    gBrowser.unpinTab(gBrowser.tabs.find((tab) => tab.label === "Was pinned"));
+  });
+  await wait(settled);
+  await switchTo("Next");
+
+  await assertOpen("Was pinned");
+});
+
+it("saves the inactivity limit chosen in the settings", async () => {
   const saved = await inSettings(async () => {
-    const field = window.document.querySelector("#idle-hours");
+    const field = window.document.querySelector("#inactive-hours");
     const shown = field.valueAsNumber;
     field.value = "8";
     field.dispatchEvent(new window.Event("change"));
@@ -183,13 +234,13 @@ it("saves the number of hours chosen in the settings", async () => {
   assert.deepEqual(saved, { shown: 12, idleHours: 8 });
 });
 
-it("keeps a tab that looks unused here but is in use in a second window", async () => {
+it("keeps a tab that looks inactive here but is in use in a second window", async () => {
   await openTab("Shared");
   await inZen(() => {
     window.secondWindow = OpenBrowserWindow();
   });
   await wait(4000);
-  await leaveUnusedFor13Hours("Shared");
+  await leaveInactiveFor13Hours("Shared");
 
   await openTab("Other");
   await switchTo("Other");
