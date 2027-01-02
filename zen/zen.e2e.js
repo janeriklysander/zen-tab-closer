@@ -3,7 +3,9 @@
 // update that touches Spaces, Essentials, split views or window sync.
 /* global browser, window, gBrowser, gZenWorkspaces, gZenPinnedTabManager, gZenViewSplitter, OpenBrowserWindow, Services, WebExtensionPolicy -- the functions passed to inZen and inSettings run inside Zen */
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { after, before, beforeEach, it } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -18,7 +20,23 @@ process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = "1";
 
 const extensionId = "zen-tab-closer@janeriklysander";
 const settled = 1500;
+const profile = mkdtempSync(join(tmpdir(), "zen-tab-closer-"));
 let driver;
+
+/** Starts Zen on the same profile each time, so it restores the last session. */
+function startZen() {
+  const options = new Options()
+    .setBinary(ZEN_BINARY)
+    .addArguments("-headless", "-profile", profile)
+    .setPreference("zen.welcome-screen.seen", true)
+    .setPreference("browser.startup.page", 3)
+    .setPreference("xpinstall.signatures.required", false);
+  return new Builder()
+    .forBrowser("firefox")
+    .setFirefoxOptions(options)
+    .setFirefoxService(new ServiceBuilder(GECKODRIVER))
+    .build();
+}
 
 /** Runs a function inside Zen's own window, where its internals are in reach. */
 async function inZen(run, ...args) {
@@ -110,20 +128,17 @@ async function inSettings(run) {
 }
 
 before(async () => {
-  const options = new Options()
-    .setBinary(ZEN_BINARY)
-    .addArguments("-headless")
-    .setPreference("zen.welcome-screen.seen", true);
-  driver = await new Builder()
-    .forBrowser("firefox")
-    .setFirefoxOptions(options)
-    .setFirefoxService(new ServiceBuilder(GECKODRIVER))
-    .build();
-  await driver.installAddon(resolve("artifacts/zen-tab-closer.zip"), true);
+  driver = await startZen();
+  // Zen removes a temporary add-on when it quits.
+  const temporary = false;
+  await driver.installAddon(resolve("artifacts/zen-tab-closer.zip"), temporary);
   await wait(settled);
 });
 
-after(() => driver.quit());
+after(async () => {
+  await driver.quit();
+  rmSync(profile, { recursive: true, force: true });
+});
 
 beforeEach(() =>
   inSettings(() => browser.storage.local.set({ countingSince: 0 })),
@@ -253,4 +268,16 @@ it("keeps a tab that looks inactive here but is in use in a second window", asyn
   await openTab("Another");
   await switchTo("Another");
   await assertOpen("Shared");
+});
+
+it("closes an inactive tab after Zen restarts, before you switch tabs", async () => {
+  await openTab("Before restart");
+  await leaveInactiveFor13Hours("Before restart");
+
+  await driver.quit();
+  driver = await startZen();
+  await wait(settled);
+
+  await assertOpen("Before restart");
+  await assertClosesWithinAMinute("Before restart");
 });

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Zen Tab Closer",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Closes inactive tabs after 12 hours, like Arc does. Made for Zen Browser.",
   "icons": { "96": "icon.svg" },
   "permissions": ["alarms", "storage"],

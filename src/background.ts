@@ -20,4 +20,12 @@ browser.tabs.onUpdated.addListener(
   { properties: ["audible", "pinned"] },
 );
 
-void browser.alarms.create(sweepAlarm, { periodInMinutes: 1 });
+function startSweeping(): void {
+  void browser.alarms.create(sweepAlarm, { periodInMinutes: 1 });
+}
+
+// Zen forgets alarms when it quits, and runs this script after a start only for
+// an event it listens to. It doesn't sweep at once, because Zen may still be
+// restoring which tabs are pinned.
+browser.runtime.onStartup.addListener(startSweeping);
+startSweeping();
