@@ -249,7 +249,7 @@ it("saves the inactivity limit chosen in the settings", async () => {
   assert.deepEqual(saved, { shown: 12, idleHours: 8 });
 });
 
-it("keeps a tab that looks inactive here but is in use in a second window", async () => {
+it("closes nothing while a second window is open", async () => {
   await openTab("Shared");
   await inZen(() => {
     window.secondWindow = OpenBrowserWindow();
@@ -264,10 +264,8 @@ it("keeps a tab that looks inactive here but is in use in a second window", asyn
   await inZen(() => {
     window.secondWindow.close();
   });
-  await wait(settled);
-  await openTab("Another");
-  await switchTo("Another");
-  await assertOpen("Shared");
+  await assertClosesWithinAMinute("Shared");
+  await assertOpen("Other");
 });
 
 it("closes an inactive tab after Zen restarts, before you switch tabs", async () => {

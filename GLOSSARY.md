@@ -21,5 +21,5 @@ A tab that stays open and gathers no **inactive time**: one that is pinned, an E
 _Avoid_: Kept tab, tab in use
 
 **Reset**:
-The moment every tab's **inactive time** goes back to zero. It happens on installing the extension, and for as long as more than one window is open.
+The moment every tab's **inactive time** goes back to zero. It happens on installing the extension.
 _Avoid_: Starting over, grace period

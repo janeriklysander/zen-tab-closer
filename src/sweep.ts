@@ -13,10 +13,7 @@ export async function sweep(now: Date): Promise<void> {
   // Zen mirrors every tab in each window, and closing one copy closes them all.
   // A copy only knows when it was used in its own window, so it can look
   // inactive while the same tab is on screen in another one.
-  if (await severalWindowsAreOpen()) {
-    await reset(now);
-    return;
-  }
+  if (await severalWindowsAreOpen()) return;
 
   const limit = await loadInactivityLimit();
   const lastReset = await loadLastReset(now);

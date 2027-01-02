@@ -69,7 +69,7 @@ it("resets inactive time on installing", async () => {
 
 // Zen shows the same tabs in every window, but each copy only knows when it was
 // used in its own window, and closing one copy closes them all.
-it("resets inactive time while a second window is open", async () => {
+it("closes nothing while a second window is open", async () => {
   const zen = new FakeZen();
   await sweep(zen.now);
   zen.use("News");
@@ -81,10 +81,6 @@ it("resets inactive time while a second window is open", async () => {
   expect(zen.openTabs).toEqual(["News", "Mail"]);
 
   zen.closeSecondWindow();
-  await sweep(zen.now);
-  expect(zen.openTabs).toEqual(["News", "Mail"]);
-
-  zen.hoursPass(12);
   await sweep(zen.now);
   expect(zen.openTabs).toEqual(["Mail"]);
 });
