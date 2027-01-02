@@ -3,15 +3,15 @@
 Closes inactive tabs in [Zen Browser](https://zen-browser.app), like Arc does.
 
 - A tab closes when its **inactive time** reaches the **inactivity limit**, which is 12 hours. Change it in the extension's settings.
-- A **protected tab** stays open and gathers no inactive time: one that is pinned, an Essential, playing sound or on screen.
-- Zen shows extensions only the Space on screen, so the inactive tabs of another Space close within a minute of switching to it.
-- Every tab's inactive time **resets** to zero on installing the extension, and for as long as more than one window is open. Zen mirrors tabs between windows, and an extension can't tell which window a tab was last used in.
-- Restarting Zen forgets when a tab stopped being protected, so its inactive time then counts from when it was last on screen.
+- A **protected tab** stays open and gathers no inactive time: one that is pinned, in a folder, an Essential, playing sound or on screen in any window.
+- Every Space and window counts, whether or not it is on screen. After Zen restarts, the inactive tabs of a Space close within a minute of first switching to it, because Zen doesn't show them to extensions before that.
+- Every tab's inactive time **resets** to zero on installing the extension.
+- Tabs that were already open in several windows when you updated from 1.2 stay open while any of them is in use, until you have had only one window open for a minute.
 - Bring back a closed tab with <kbd>⌘</kbd><kbd>⇧</kbd><kbd>T</kbd>. Zen remembers the last 25, and older ones are still in its history.
 
 The [glossary](GLOSSARY.md) defines these terms.
 
-It asks for no access to the pages you visit and sends nothing anywhere.
+It asks for access to recently closed tabs, because Zen ties that to keeping notes on a tab, which is how it recognizes the same tab in several windows. It never reads your closed tabs, has no access to the pages you visit and sends nothing anywhere.
 
 ## Build
 

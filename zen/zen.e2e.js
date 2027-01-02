@@ -3,7 +3,9 @@
 // update that touches Spaces, Essentials, split views or window sync.
 /* global browser, window, gBrowser, gZenWorkspaces, gZenPinnedTabManager, gZenViewSplitter, OpenBrowserWindow, Services, WebExtensionPolicy -- the functions passed to inZen and inSettings run inside Zen */
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { after, before, beforeEach, it } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -18,7 +20,23 @@ process.env.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS = "1";
 
 const extensionId = "zen-tab-closer@janeriklysander";
 const settled = 1500;
+const profile = mkdtempSync(join(tmpdir(), "zen-tab-closer-"));
 let driver;
+
+/** Starts Zen on the same profile each time, so it restores the last session. */
+function startZen() {
+  const options = new Options()
+    .setBinary(ZEN_BINARY)
+    .addArguments("-headless", "-profile", profile)
+    .setPreference("zen.welcome-screen.seen", true)
+    .setPreference("browser.startup.page", 3)
+    .setPreference("xpinstall.signatures.required", false);
+  return new Builder()
+    .forBrowser("firefox")
+    .setFirefoxOptions(options)
+    .setFirefoxService(new ServiceBuilder(GECKODRIVER))
+    .build();
+}
 
 /** Runs a function inside Zen's own window, where its internals are in reach. */
 async function inZen(run, ...args) {
@@ -51,12 +69,31 @@ async function switchTo(title) {
 
 async function leaveInactiveFor13Hours(...titles) {
   await inZen((titles) => {
-    for (const tab of gZenWorkspaces.allStoredTabs) {
-      if (titles.includes(tab.label)) {
-        tab.updateLastAccessed(Date.now() - 13 * 60 * 60 * 1000);
+    for (const { gZenWorkspaces } of Services.wm.getEnumerator(
+      "navigator:browser",
+    )) {
+      for (const tab of gZenWorkspaces.allStoredTabs) {
+        if (titles.includes(tab.label)) {
+          tab.updateLastAccessed(Date.now() - 13 * 60 * 60 * 1000);
+        }
       }
     }
   }, titles);
+}
+
+async function selectInSecondWindow(title) {
+  await inZen((title) => {
+    const { gBrowser } = window.secondWindow;
+    gBrowser.selectedTab = gBrowser.tabs.find((tab) => tab.label === title);
+  }, title);
+  await wait(settled);
+}
+
+/** Switching tabs makes the extension sweep. */
+async function sweepNow() {
+  await wait(settled);
+  await openTab("Just opened");
+  await switchTo("Just opened");
 }
 
 /** Marks the tab the way Zen does when its sound starts or stops. */
@@ -110,20 +147,17 @@ async function inSettings(run) {
 }
 
 before(async () => {
-  const options = new Options()
-    .setBinary(ZEN_BINARY)
-    .addArguments("-headless")
-    .setPreference("zen.welcome-screen.seen", true);
-  driver = await new Builder()
-    .forBrowser("firefox")
-    .setFirefoxOptions(options)
-    .setFirefoxService(new ServiceBuilder(GECKODRIVER))
-    .build();
-  await driver.installAddon(resolve("artifacts/zen-tab-closer.zip"), true);
+  driver = await startZen();
+  // Zen removes a temporary add-on when it quits.
+  const temporary = false;
+  await driver.installAddon(resolve("artifacts/zen-tab-closer.zip"), temporary);
   await wait(settled);
 });
 
-after(() => driver.quit());
+after(async () => {
+  await driver.quit();
+  rmSync(profile, { recursive: true, force: true });
+});
 
 beforeEach(() =>
   inSettings(() => browser.storage.local.set({ countingSince: 0 })),
@@ -146,20 +180,18 @@ it("closes an inactive tab, and keeps Essentials, pinned and recent ones", async
   await assertOpen("Recent", "Pinned", "Essential", "Current");
 });
 
-it("closes an inactive tab of another Space after switching to it", async () => {
+it("closes an inactive tab of a Space that is not on screen", async () => {
   await openTab("Left behind");
-  const home = await inZen(() => gZenWorkspaces.activeWorkspace);
+  await openTab("Still used");
+  await switchTo("Still used");
   await inZen(() => void gZenWorkspaces.createAndSaveWorkspace("Second"));
   await wait(settled);
   await openTab("In second Space");
   await switchTo("In second Space");
   await leaveInactiveFor13Hours("Left behind");
 
-  await inZen((id) => void gZenWorkspaces.changeWorkspaceWithID(id), home);
-  await wait(settled);
-
   await assertClosesWithinAMinute("Left behind");
-  await assertOpen("In second Space");
+  await assertOpen("In second Space", "Still used");
 });
 
 it("closes an inactive tab while nobody touches Zen", async () => {
@@ -193,7 +225,6 @@ it("keeps a tab whose sound has just stopped in another Space", async () => {
   await wait(settled);
   await setSound("Radio", "playing");
   await leaveInactiveFor13Hours("Radio");
-  await inSettings(() => browser.storage.session.clear());
 
   await setSound("Radio", "stopped");
   await inZen((id) => void gZenWorkspaces.changeWorkspaceWithID(id), home);
@@ -234,23 +265,49 @@ it("saves the inactivity limit chosen in the settings", async () => {
   assert.deepEqual(saved, { shown: 12, idleHours: 8 });
 });
 
-it("keeps a tab that looks inactive here but is in use in a second window", async () => {
-  await openTab("Shared");
+it("closes inactive tabs with two windows open, and keeps those used in either", async () => {
+  await openTab("Opened before");
+  await openTab("Used before");
+  await sweepNow();
   await inZen(() => {
     window.secondWindow = OpenBrowserWindow();
   });
   await wait(4000);
-  await leaveInactiveFor13Hours("Shared");
+  await openTab("Opened during");
+  await openTab("Used during");
+  await openTab("Here");
+  await switchTo("Here");
+  await selectInSecondWindow("Used before");
+  await selectInSecondWindow("Used during");
+  await leaveInactiveFor13Hours("Opened before", "Opened during");
+  await inZen(() => {
+    for (const tab of gBrowser.tabs) {
+      if (["Used before", "Used during"].includes(tab.label)) {
+        tab.updateLastAccessed(Date.now() - 13 * 60 * 60 * 1000);
+      }
+    }
+  });
 
-  await openTab("Other");
-  await switchTo("Other");
-  await assertOpen("Shared");
+  await assertClosesWithinAMinute("Opened before");
+  await assertClosesWithinAMinute("Opened during");
+  await assertOpen("Used before", "Used during", "Here");
 
   await inZen(() => {
     window.secondWindow.close();
   });
   await wait(settled);
-  await openTab("Another");
-  await switchTo("Another");
-  await assertOpen("Shared");
+  await sweepNow();
+  await assertOpen("Used before", "Used during", "Here");
+});
+
+it("closes an inactive tab after Zen restarts, before you switch tabs", async () => {
+  await openTab("Before restart");
+  await leaveInactiveFor13Hours("Before restart");
+
+  await driver.quit();
+  driver = await startZen();
+  await wait(settled);
+
+  await assertOpen("Before restart");
+  await assertClosesWithinAMinute("Before restart");
 });

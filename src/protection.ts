@@ -1,6 +1,8 @@
 type Tab = browser.tabs.Tab;
 
 const ungrouped = -1;
+const lastProtectedKey = "lastProtected";
+const precision = 5 * 60 * 1000;
 
 export function isProtected(tab: Tab, tabs: Tab[]): boolean {
   return (
@@ -20,24 +22,23 @@ function isInSplitViewOnScreen(tab: Tab, tabs: Tab[]): boolean {
   );
 }
 
-/** Remembers that the tabs were protected until now. */
-export async function recordProtected(tabs: Tab[], now: Date): Promise<void> {
-  await browser.storage.session.set(
-    Object.fromEntries(tabs.map((tab) => [storageKey(tab), now.getTime()])),
-  );
+/**
+ * Remembers that the tab was protected until now. Zen keeps this on the tab when
+ * it restarts, and writes its whole session to disk each time it changes.
+ */
+export async function recordProtected(tab: Tab, now: Date): Promise<void> {
+  const recorded = await loadLastProtected(tab);
+  const isRecent =
+    recorded !== undefined && now.getTime() - recorded.getTime() < precision;
+  if (tab.id === undefined || isRecent) return;
+  await browser.sessions.setTabValue(tab.id, lastProtectedKey, now.getTime());
 }
 
-/** When each tab was last protected, for the tabs that have been. */
-export async function loadLastProtected(tabs: Tab[]): Promise<Map<Tab, Date>> {
-  const stored = await browser.storage.session.get(tabs.map(storageKey));
-  return new Map(
-    tabs.flatMap((tab) => {
-      const moment: unknown = stored[storageKey(tab)];
-      return typeof moment === "number" ? [[tab, new Date(moment)]] : [];
-    }),
+export async function loadLastProtected(tab: Tab): Promise<Date | undefined> {
+  if (tab.id === undefined) return undefined;
+  const moment: unknown = await browser.sessions.getTabValue(
+    tab.id,
+    lastProtectedKey,
   );
-}
-
-function storageKey(tab: Tab): string {
-  return `lastProtected:${String(tab.id)}`;
+  return typeof moment === "number" ? new Date(moment) : undefined;
 }
