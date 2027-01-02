@@ -1,22 +1,27 @@
+import { recordOpened } from "./known-tabs.ts";
 import { recordProtected } from "./protection.ts";
 import { sweep } from "./sweep.ts";
 
 const sweepAlarm = "sweep";
+let lastSweep = Promise.resolve();
 
+// Two sweeps at once could link the same new tab twice.
 function sweepNow(): void {
-  void sweep(new Date());
+  lastSweep = lastSweep
+    .then(() => sweep(new Date()))
+    .catch((error: unknown) => {
+      console.error("The sweep failed.", error);
+    });
 }
 
-// Zen only shows extensions the tabs of the Space on screen, so the alarm also
-// has to catch the inactive tabs of a Space you have just switched to.
 browser.tabs.onActivated.addListener(sweepNow);
-browser.windows.onCreated.addListener(sweepNow);
 browser.alarms.onAlarm.addListener(sweepNow);
 
-// A sweep can't see a tab of another Space stop playing sound, but this can. The
-// tab was protected until now, whichever way its sound or pin has changed.
+browser.tabs.onCreated.addListener((tab) => void recordOpened(tab, new Date()));
+
+// The tab was protected until now, whichever way its sound or pin has changed.
 browser.tabs.onUpdated.addListener(
-  (_id, _change, tab) => void recordProtected([tab], new Date()),
+  (_id, _change, tab) => void recordProtected(tab, new Date()),
   { properties: ["audible", "pinned"] },
 );
 

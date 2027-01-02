@@ -1,61 +1,28 @@
 import { loadInactivityLimit } from "./inactivity-limit.ts";
-import {
-  isProtected,
-  loadLastProtected,
-  recordProtected,
-} from "./protection.ts";
+import { latest, loadMirroredTabs } from "./mirrored-tab.ts";
 
-// Installed copies already store the last reset under this name.
-const lastResetKey = "countingSince";
+// Installed copies already store the reset under this name.
+const resetKey = "countingSince";
 
-/** Closes the inactive tabs. */
+/** Closes the inactive tabs of every Space and window. */
 export async function sweep(now: Date): Promise<void> {
-  // Zen mirrors every tab in each window, and closing one copy closes them all.
-  // A copy only knows when it was used in its own window, so it can look
-  // inactive while the same tab is on screen in another one.
-  if (await severalWindowsAreOpen()) {
-    await reset(now);
-    return;
-  }
-
   const limit = await loadInactivityLimit();
-  const lastReset = await loadLastReset(now);
-  const tabs = await browser.tabs.query({});
+  const reset = await loadReset(now);
 
-  await recordProtected(
-    tabs.filter((tab) => isProtected(tab, tabs)),
-    now,
-  );
-  const lastProtected = await loadLastProtected(tabs);
-
-  const inactive = tabs.filter((tab) => {
-    const inactiveSince = latest(
-      new Date(tab.lastAccessed ?? now),
-      lastProtected.get(tab) ?? lastReset,
-      lastReset,
-    );
-    return !isProtected(tab, tabs) && limit.isReached(inactiveSince, now);
-  });
-  await browser.tabs.remove(inactive.flatMap((tab) => tab.id ?? []));
+  for (const tab of await loadMirroredTabs(now)) {
+    if (tab.isProtected) {
+      await tab.recordProtected(now);
+    } else if (
+      limit.isReached(latest(await tab.loadLastUsed(now), reset), now)
+    ) {
+      await tab.close();
+    }
+  }
 }
 
-async function severalWindowsAreOpen(): Promise<boolean> {
-  const windows = await browser.windows.getAll({ windowTypes: ["normal"] });
-  return windows.length > 1;
-}
-
-function latest(...moments: Date[]): Date {
-  return new Date(Math.max(...moments.map((moment) => moment.getTime())));
-}
-
-async function loadLastReset(now: Date): Promise<Date> {
-  const { [lastResetKey]: lastReset } =
-    await browser.storage.local.get(lastResetKey);
-  if (typeof lastReset === "number") return new Date(lastReset);
-  await reset(now);
+async function loadReset(now: Date): Promise<Date> {
+  const { [resetKey]: reset } = await browser.storage.local.get(resetKey);
+  if (typeof reset === "number") return new Date(reset);
+  await browser.storage.local.set({ [resetKey]: now.getTime() });
   return now;
-}
-
-async function reset(now: Date): Promise<void> {
-  await browser.storage.local.set({ [lastResetKey]: now.getTime() });
 }

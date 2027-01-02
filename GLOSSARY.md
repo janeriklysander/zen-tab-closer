@@ -17,9 +17,9 @@ A tab whose **inactive time** has reached the **inactivity limit**.
 _Avoid_: Old tab, unused tab, expired tab
 
 **Protected tab**:
-A tab that stays open and gathers no **inactive time**: one that is pinned, an Essential, playing sound or on screen.
+A tab that stays open and gathers no **inactive time**: one that is pinned, an Essential, playing sound or on screen in any window.
 _Avoid_: Kept tab, tab in use
 
 **Reset**:
-The moment every tab's **inactive time** goes back to zero. It happens on installing the extension, and for as long as more than one window is open.
+The moment every tab's **inactive time** goes back to zero. It happens on installing the extension.
 _Avoid_: Starting over, grace period
